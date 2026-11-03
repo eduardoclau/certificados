@@ -354,6 +354,47 @@ def generate_back_page(c, training_name, width, height, margin):
     else:
         c.drawString(margin + 20, y_position, "Conteúdo programático não disponível para este treinamento.")
 
+
+# Página adicional ao final do PDF, exclusiva para assinatura digital.
+def draw_final_signature_page(c, width, height):
+    """Apresenta somente a área de assinatura do responsável.
+
+    Esta página é adicionada uma única vez depois de todos os certificados.
+    A assinatura criptográfica será aplicada posteriormente pelo responsável,
+    usando o software de assinatura digital de sua preferência.
+    """
+    draw_fortneer_background(c, width, height)
+    draw_fortneer_border(c, width, height)
+
+    # Campo visual amplo e centralizado para posicionamento da assinatura digital.
+    field_width = 12 * cm
+    field_height = 3.6 * cm
+    field_x = (width - field_width) / 2
+    field_y = (height - field_height) / 2 - 0.25 * cm
+
+    c.saveState()
+    c.setFont("Helvetica-Bold", 14)
+    c.setFillColor(FORTNEER_VERDE_ESCURO)
+    c.drawCentredString(
+        width / 2,
+        field_y + field_height + 0.85 * cm,
+        "ASSINATURA DIGITAL DO RESPONSÁVEL",
+    )
+
+    c.setFillColor(HexColor("#FFFFFF"))
+    c.setStrokeColor(FORTNEER_VERDE_ESCURO)
+    c.setLineWidth(0.8)
+    c.roundRect(
+        field_x,
+        field_y,
+        field_width,
+        field_height,
+        6,
+        fill=1,
+        stroke=1,
+    )
+    c.restoreState()
+
 # Função para gerar o PDF
 def generate_pdf(participants, training_name, company, date, hours, instructor, observations):
     pdf_buffer = io.BytesIO()
@@ -463,7 +504,11 @@ def generate_pdf(participants, training_name, company, date, hours, instructor, 
         
         # Nova página para o próximo participante
         c.showPage()
-    
+
+    # ÚNICA página extra, ao final de TODOS os certificados.
+    # Não modifica a frente, o verso ou a assinatura impressa do técnico.
+    draw_final_signature_page(c, width, height)
+
     c.save()
     pdf_buffer.seek(0)
     return pdf_buffer
