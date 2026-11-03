@@ -258,6 +258,18 @@ conteudos_programaticos = {
         "Primeiros socorros em emergências",
         "Plano de emergência contra incêndio",
         "Simulados e exercícios práticos"
+    ],
+    "NR-12 - Segurança no trabalho em máquinas e equipamentos": [
+        "Princípios gerais da NR-12 e responsabilidades legais",
+        "Reconhecimento dos riscos em máquinas e equipamentos",
+        "Apreciação de risco e medidas de prevenção",
+        "Sistemas de segurança: proteções fixas, móveis e intertravadas",
+        "Dispositivos de partida, acionamento, parada normal e parada de emergência",
+        "Arranjo físico, áreas de circulação e sinalização de segurança",
+        "Instalações e dispositivos elétricos aplicados às máquinas",
+        "Capacitação, autorização e procedimentos seguros de operação",
+        "Inspeção, manutenção, bloqueio e etiquetagem de energias perigosas (LOTO)",
+        "Acidentes com máquinas e equipamentos: prevenção, resposta a emergências e boas práticas"
     ]
 }
 
@@ -367,8 +379,8 @@ def draw_final_signature_page(c, width, height):
     draw_fortneer_border(c, width, height)
 
     # Campo visual amplo e centralizado para posicionamento da assinatura digital.
-    field_width = 12 * cm
-    field_height = 3.6 * cm
+    field_width = 15.5 * cm
+    field_height = 5.0 * cm
     field_x = (width - field_width) / 2
     field_y = (height - field_height) / 2 - 0.25 * cm
 
@@ -586,6 +598,7 @@ training_options = [
     "NR-11 -  Operador de Ponte Rolante",
     "NR-11 - Operador de Retroescavadeira",
     "NR-11 - Operador de Pá Carregadeira",
+    "NR-12 - Segurança no trabalho em máquinas e equipamentos",
     "NR-20 - Inflamáveis Classe I",
     "NR-20 - Inflamáveis Classe II",
     "NR-20 - Inflamáveis Classe III",
