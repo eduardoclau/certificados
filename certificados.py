@@ -2,8 +2,8 @@ import io
 from datetime import datetime
 
 import streamlit as st
-from reportlab.lib.colors import green
-from reportlab.lib.enums import TA_CENTER, TA_JUSTIFY
+from reportlab.lib.colors import HexColor
+from reportlab.lib.enums import TA_CENTER, TA_JUSTIFY, TA_RIGHT
 from reportlab.lib.pagesizes import A4, landscape
 from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
 from reportlab.lib.units import cm
@@ -264,12 +264,67 @@ conteudos_programaticos = {
 # Caminho para o logo da empresa (ajuste conforme necessário)
 LOGO_PATH = "Fortneer-Horizontal - Escuro 2.png"  # Coloque o caminho correto para o logo da empresa
 
-# Função para gerar a página de verso com conteúdo programático
-def generate_back_page(c, training_name, width, height, margin):
-    # Desenhar a moldura verde colada nas extremidades
-    c.setStrokeColor(green)
+# Paleta em tons de verde alinhada à identidade visual da Fortneer.
+FORTNEER_VERDE = HexColor("#087D43")
+FORTNEER_VERDE_ESCURO = HexColor("#07532F")
+FORTNEER_FUNDO = HexColor("#FBFDFB")
+FORTNEER_TEXTURA = HexColor("#EAF3EC")
+FORTNEER_PONTOS = HexColor("#DCEDE1")
+
+
+def draw_fortneer_background(c, width, height):
+    """Textura vetorial muito suave, impressa no PDF, inclusive no verso."""
+    c.saveState()
+
+    # Base quase branca; não compromete a leitura e economiza tinta.
+    c.setFillColor(FORTNEER_FUNDO)
+    c.rect(0, 0, width, height, fill=1, stroke=0)
+
+    # Linhas diagonais claras remetem a projetos técnicos/engenharia.
+    c.setStrokeColor(FORTNEER_TEXTURA)
+    c.setLineWidth(0.35)
+    for x in range(-int(height), int(width) + 1, 43):
+        c.line(x, 0, x + height, height)
+
+    # Pontilhado geométrico delicado nos dois cantos opostos.
+    c.setFillColor(FORTNEER_PONTOS)
+    for coluna in range(8):
+        for linha in range(6):
+            c.circle(29 + coluna * 17, 25 + linha * 17, 0.85, fill=1, stroke=0)
+            c.circle(width - 29 - coluna * 17,
+                     height - 25 - linha * 17, 0.85, fill=1, stroke=0)
+
+    # A moldura deve ser desenhada depois deste fundo.
+    c.restoreState()
+
+
+def draw_fortneer_border(c, width, height):
+    c.saveState()
+    c.setStrokeColor(FORTNEER_VERDE)
     c.setLineWidth(10)
     c.rect(0, 0, width, height)
+    c.restoreState()
+
+
+def draw_right_block(c, x_right, top_y, width, items):
+    """Desenha textos alinhados por uma mesma margem direita.
+
+    `items` contém pares (texto, estilo, espaço após o item).
+    Os parágrafos podem quebrar linhas sem ultrapassar a margem.
+    """
+    for text, style, gap in items:
+        paragraph = Paragraph(text, style)
+        _, paragraph_height = paragraph.wrap(width, 80)
+        top_y -= paragraph_height
+        paragraph.drawOn(c, x_right - width, top_y)
+        top_y -= gap
+    return top_y
+
+# Função para gerar a página de verso com conteúdo programático
+def generate_back_page(c, training_name, width, height, margin):
+    # Desenhar a textura e, por cima dela, a moldura verde.
+    draw_fortneer_background(c, width, height)
+    draw_fortneer_border(c, width, height)
     
     # Título do conteúdo programático
     c.setFont("Helvetica-Bold", 16)
@@ -289,10 +344,9 @@ def generate_back_page(c, training_name, width, height, margin):
         for i, conteudo in enumerate(conteudos):
             if y_position < margin + 50:
                 c.showPage()
-                # Desenhar a moldura verde na nova página
-                c.setStrokeColor(green)
-                c.setLineWidth(10)
-                c.rect(0, 0, width, height)
+                # A textura também aparece em páginas adicionais do verso.
+                draw_fortneer_background(c, width, height)
+                draw_fortneer_border(c, width, height)
                 y_position = height - margin - 50
                 
             c.drawString(margin + 20, y_position, f"{i+1}. {conteudo}")
@@ -313,15 +367,25 @@ def generate_pdf(participants, training_name, company, date, hours, instructor, 
     styles = getSampleStyleSheet()
     title_style = styles["Title"]
     body_style = styles["BodyText"]
-    signature_style = styles["BodyText"]
-    signature_style.fontName = "Helvetica"
+    # Criar estilos próprios (sem alterar os estilos compartilhados do ReportLab).
+    signature_style = ParagraphStyle(
+        "FortneerSignature",
+        parent=body_style,
+        fontName="Helvetica-Bold",
+        alignment=TA_RIGHT,
+        textColor=FORTNEER_VERDE_ESCURO,
+    )
+    right_style = ParagraphStyle(
+        "FortneerRight",
+        parent=body_style,
+        alignment=TA_RIGHT,
+    )
 
     # Adicionar conteúdo do certificado para cada participante
     for participant in participants:
-        # Desenhar a moldura verde colada nas extremidades (em cada página)
-        c.setStrokeColor(green)  # Define a cor da borda como verde
-        c.setLineWidth(10)  # Define a espessura da borda (aumentada para 10 pontos)
-        c.rect(0, 0, width, height)  # Desenha o retângulo colado nas extremidades
+        # Textura sutil de fundo, com a moldura verde na camada superior.
+        draw_fortneer_background(c, width, height)
+        draw_fortneer_border(c, width, height)
 
         # Adicionar logo (se existir)
         try:
@@ -359,24 +423,39 @@ def generate_pdf(participants, training_name, company, date, hours, instructor, 
             obs_paragraph.wrapOn(c, width - 2 * margin, height)
             obs_paragraph.drawOn(c, margin, obs_y_position)
 
-        # Local e data (usando a data do treinamento, não a data atual)
+        # Data e responsável: bloco inteiro no canto inferior direito.
+        # O alinhamento é pelo extremo direito, mesmo com nomes extensos.
+        right_edge = width - margin
+        right_block_width = 11.5 * cm
         location_date = f"<b>{city}, {formatar_data_pt(date)}.</b>"
-        location_paragraph = Paragraph(location_date, body_style)
-        location_paragraph.wrapOn(c, width - 2 * margin, height)
-        location_paragraph.drawOn(c, margin, margin + 100)
+        draw_right_block(
+            c,
+            x_right=right_edge,
+            top_y=margin + 135,
+            width=right_block_width,
+            items=[(location_date, right_style, 32)],
+        )
 
-        # Assinatura (baseada no instrutor selecionado)
-        signature = Paragraph(f"<b>{instructor['name']}</b>", signature_style)
-        signature.wrapOn(c, width - 2 * margin, height)
-        signature.drawOn(c, margin, margin + 80)
+        # Espaço para assinatura manuscrita acima da identificação.
+        line_right = right_edge
+        line_left = right_edge - 8.0 * cm
+        c.saveState()
+        c.setStrokeColor(FORTNEER_VERDE_ESCURO)
+        c.setLineWidth(0.65)
+        c.line(line_left, margin + 96, line_right, margin + 96)
+        c.restoreState()
 
-        role = Paragraph(f"<b>{instructor['role']}</b>", body_style)
-        role.wrapOn(c, width - 2 * margin, height)
-        role.drawOn(c, margin, margin + 60)
-
-        mte = Paragraph(f"<b>{instructor['registration']}</b>", body_style)
-        mte.wrapOn(c, width - 2 * margin, height)
-        mte.drawOn(c, margin, margin + 40)
+        draw_right_block(
+            c,
+            x_right=right_edge,
+            top_y=margin + 87,
+            width=right_block_width,
+            items=[
+                (f"<b>{instructor['name']}</b>", signature_style, 4),
+                (f"{instructor['role']}", right_style, 4),
+                (f"{instructor['registration']}", right_style, 0),
+            ],
+        )
         
         # Nova página para o conteúdo programático (verso)
         c.showPage()
@@ -552,7 +631,6 @@ if st.button("Gerar Certificados"):
             file_name="certificados.pdf",
             mime="application/pdf",
         )
-
 
 
 
