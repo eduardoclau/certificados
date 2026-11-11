@@ -259,6 +259,18 @@ conteudos_programaticos = {
         "Plano de emergência contra incêndio",
         "Simulados e exercícios práticos"
     ],
+    "Direção Defensiva": [
+        "Legislação de trânsito e responsabilidades do condutor",
+        "Conceitos e princípios de direção defensiva",
+        "Identificação de riscos e prevenção de acidentes",
+        "Condições adversas: clima, iluminação, vias e trânsito",
+        "Distância de segurança, tempo de reação e frenagem",
+        "Ultrapassagens, cruzamentos e mudanças de faixa",
+        "Condução segura em vias urbanas e rodovias",
+        "Inspeção preventiva e condições de segurança do veículo",
+        "Fatores humanos: fadiga, distrações, álcool e medicamentos",
+        "Procedimentos em emergências e sinistros de trânsito"
+    ],
     "NR-12 - Segurança no trabalho em máquinas e equipamentos": [
         "Princípios gerais da NR-12 e responsabilidades legais",
         "Reconhecimento dos riscos em máquinas e equipamentos",
@@ -602,7 +614,8 @@ training_options = [
     "NR-20 - Inflamáveis Classe I",
     "NR-20 - Inflamáveis Classe II",
     "NR-20 - Inflamáveis Classe III",
-    "IN-28 - Brigadista Orgânico"
+    "IN-28 - Brigadista Orgânico",
+    "Direção Defensiva"
 ]
 
 # Opções de instrutores
@@ -689,6 +702,5 @@ if st.button("Gerar Certificados"):
             file_name="certificados.pdf",
             mime="application/pdf",
         )
-
 
 
